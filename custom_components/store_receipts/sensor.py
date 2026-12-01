@@ -41,6 +41,7 @@ class LatestReceiptSensor(CoordinatorEntity[ReceiptCoordinator], SensorEntity):
 
     def __init__(self, coordinator: ReceiptCoordinator, entry_id: str, store_name: str) -> None:
         super().__init__(coordinator)
+        self._store_name = store_name
         self._attr_unique_id = f"{entry_id}_latest_receipt"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
@@ -60,11 +61,14 @@ class LatestReceiptSensor(CoordinatorEntity[ReceiptCoordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
+        # store_name is always present: the chain (Albert Heijn, Jumbo, Lidl, Action),
+        # also while there is no receipt yet. "store" below is the branch on the receipt.
         data = self.coordinator.data
         if not data:
-            return None
+            return {"store_name": self._store_name}
         items = data["items"]
         attributes: dict[str, Any] = {
+            "store_name": self._store_name,
             "receipt_id": data["id"],
             "total": data["total"],
             "item_count": len(items),
