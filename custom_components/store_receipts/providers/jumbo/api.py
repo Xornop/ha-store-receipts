@@ -72,8 +72,9 @@ async def async_refresh_tokens(session: ClientSession, refresh_token: str) -> To
             TOKEN_URL, json=payload, headers=AUTH_HEADERS, timeout=TIMEOUT
         ) as resp:
             body = await resp.text()
-            if resp.status in (400, 401, 403) and "invalid_grant" in body:
-                raise ReceiptAuthError(body)
+            # A refused refresh means logging in again, also without an OAuth error code
+            if resp.status in (401, 403) or (resp.status == 400 and "invalid_grant" in body):
+                raise ReceiptAuthError(f"HTTP {resp.status}: {body[:200]}")
             if resp.status >= 400:
                 raise ReceiptApiError(f"HTTP {resp.status}: {body[:200]}")
             data = json.loads(body)
